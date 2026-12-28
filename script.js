@@ -13,6 +13,11 @@ const wishNoteText = document.getElementById("wish-note-text");
 const shareButton = document.getElementById("share-wish");
 const shareStatus = document.getElementById("share-status");
 const shareFallback = document.getElementById("share-fallback");
+const whatsappDirectLink = document.getElementById("whatsapp-direct");
+const WHATSAPP_NUMBER = "243970807693";
+const PDF_FILENAME = "Voeu-de-Julienne-Zawadi-pour-Landry.pdf";
+const WHATSAPP_MESSAGE = "Landry, voici ma fiche pour la nouvelle année ✨ (PDF joint)";
+whatsappDirectLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 let currentWish = null;
 let currentCategory = null;
 const loveQuiz = document.getElementById("love-quiz");
@@ -181,6 +186,11 @@ wishForm.addEventListener("submit", (event) => {
     wishNoteText.textContent = currentWish;
     wishFormArea.hidden = true;
     wishGame.classList.add("is-wish-made");
+    shareStatus.textContent = "Préparation de ta fiche PDF pour WhatsApp...";
+
+    // Appelé directement dans le geste de l'utilisateur : indispensable pour que
+    // le partage natif (iOS/Android) s'ouvre avec le PDF déjà joint.
+    shareWishPdf();
 
     const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1850;
     window.setTimeout(() => {
@@ -318,53 +328,74 @@ function downloadWishPdf() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Voeu-de-Julienne-Zawadi-pour-Landry.pdf";
+    link.download = PDF_FILENAME;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-document.getElementById("download-wish").addEventListener("click", () => {
+function preparePdfAttachment() {
+    if (!currentWish || !currentCategory) return false;
     downloadWishPdf();
-    shareStatus.textContent = "La fiche PDF a été téléchargée. Ajoute-la à la conversation WhatsApp de Landry.";
+    return true;
+}
+
+document.getElementById("download-wish").addEventListener("click", () => {
+    if (!preparePdfAttachment()) return;
+    shareStatus.textContent = "Fiche PDF téléchargée. Dans la conversation de Landry, touche 📎 puis Documents pour l'attacher, et appuie sur Envoyer.";
 });
 
-shareButton.addEventListener("click", async () => {
+whatsappDirectLink.addEventListener("click", () => {
+    if (!preparePdfAttachment()) return;
+    shareStatus.textContent = "Ta conversation avec Landry s'ouvre et la fiche PDF est téléchargée : attache-la avec 📎 puis appuie sur Envoyer.";
+});
+
+function shareWishPdf() {
     if (!currentWish || !currentCategory) {
         shareStatus.textContent = "Écris d'abord ton vœu pour préparer la fiche.";
         return;
     }
 
-    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
-        shareStatus.textContent = "Le partage direct de fichier n'est pas disponible ici. Télécharge la fiche pour la joindre sur WhatsApp.";
-        shareFallback.hidden = false;
-        return;
+    const file = new File([createWishPdf()], PDF_FILENAME, { type: "application/pdf" });
+    let canShareFile = false;
+    try {
+        canShareFile = typeof navigator.share === "function"
+            && typeof navigator.canShare === "function"
+            && navigator.canShare({ files: [file] });
+    } catch {
+        canShareFile = false;
     }
 
-    const file = new File(
-        [createWishPdf()],
-        "Voeu-de-Julienne-Zawadi-pour-Landry.pdf",
-        { type: "application/pdf" }
-    );
-    if (!navigator.canShare({ files: [file] })) {
-        shareStatus.textContent = "Ce navigateur ne permet pas de partager directement un fichier. Télécharge la fiche pour la joindre sur WhatsApp.";
+    if (!canShareFile) {
+        downloadWishPdf();
+        window.open(whatsappDirectLink.href, "_blank", "noopener,noreferrer");
+        shareStatus.textContent = "PDF téléchargé et conversation de Landry ouverte : attache la fiche (📎) puis appuie sur Envoyer.";
         shareFallback.hidden = false;
         return;
     }
 
     try {
-        await navigator.share({
+        navigator.share({
             files: [file],
-            title: "Le vœu de Julienne pour la nouvelle année"
+            title: "Le vœu de Julienne pour la nouvelle année",
+            text: WHATSAPP_MESSAGE
+        }).then(() => {
+            shareStatus.textContent = "Le PDF est joint : choisis WhatsApp puis la conversation de Landry, et appuie sur Envoyer.";
+        }).catch((error) => {
+            if (error.name === "AbortError") {
+                shareStatus.textContent = "Partage annulé. Ton vœu reste ici ; aucun fichier n'a été envoyé.";
+                return;
+            }
+            downloadWishPdf();
+            shareStatus.textContent = "Le partage direct a échoué. La fiche PDF est téléchargée : attache-la dans la conversation de Landry puis appuie sur Envoyer.";
+            shareFallback.hidden = false;
         });
-        shareStatus.textContent = "Vérifie dans WhatsApp que le PDF est bien joint à la conversation de Landry.";
-    } catch (error) {
-        if (error.name === "AbortError") {
-            shareStatus.textContent = "Partage annulé. Ton vœu reste ici ; aucun fichier n'a été envoyé.";
-            return;
-        }
-        shareStatus.textContent = "Le partage direct a échoué. Télécharge la fiche pour la joindre sur WhatsApp.";
+    } catch {
+        downloadWishPdf();
+        shareStatus.textContent = "Le partage direct a échoué. La fiche PDF est téléchargée : attache-la dans la conversation de Landry puis appuie sur Envoyer.";
         shareFallback.hidden = false;
     }
-});
+}
+
+shareButton.addEventListener("click", shareWishPdf);

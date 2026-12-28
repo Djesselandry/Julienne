@@ -132,13 +132,15 @@
                         <span class="wish-note-label" id="wish-note-category"></span>
                         <span id="wish-note-text"></span>
                     </blockquote>
-                    <p class="wish-from">La fiche PDF réunira tes trois réponses au jeu et ton vœu, prête à partager avec Landry.</p>
-                    <button class="share-button" id="share-wish" type="button">Partager la fiche sur WhatsApp</button>
+                    <p class="wish-from">Ta fiche PDF réunit tes trois réponses au jeu et ton vœu, prête à envoyer à Landry.</p>
+                    <button class="share-button" id="share-wish" type="button">Envoyer la fiche sur WhatsApp (PDF joint)</button>
                     <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
-                    <div class="share-fallback" id="share-fallback" hidden>
-                        <p>Le partage de fichier n'est pas disponible dans ce navigateur. Télécharge la fiche PDF, ouvre WhatsApp, puis joins le fichier téléchargé à la conversation avec Landry.</p>
+                    <div class="share-actions">
+                        <a class="whatsapp-link" id="whatsapp-direct" href="https://wa.me/243970807693" target="_blank" rel="noopener noreferrer">Ouvrir directement ma conversation WhatsApp</a>
                         <button class="download-button" id="download-wish" type="button">Télécharger la fiche PDF</button>
-                        <a class="whatsapp-link" href="https://wa.me/243970807693" target="_blank" rel="noopener noreferrer">Ouvrir la conversation WhatsApp de Landry</a>
+                    </div>
+                    <div class="share-fallback" id="share-fallback" hidden>
+                        <p>Ce navigateur ne permet pas de joindre le PDF automatiquement. La fiche a été téléchargée : ouvre la conversation de Landry, attache le fichier téléchargé, puis appuie sur Envoyer.</p>
                     </div>
                 </div>
             </div>
